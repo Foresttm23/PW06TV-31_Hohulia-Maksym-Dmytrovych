@@ -7,6 +7,17 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Локальні файли поза git: ключ Google Maps і параметри release-keystore. Без них збірка теж працює
+// (CI, свіжий клон) — просто без мапи й без release-підпису.
+fun localProps(name: String) = Properties().apply {
+    rootProject.file(name).takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+val local = localProps("local.properties")
+val keystore = localProps("keystore.properties")
+val hasReleaseKey = keystore.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
+// -PnoMinify=true збирає release без R8 — лише для порівняння розміру APK у звіті.
+val minify = !project.hasProperty("noMinify")
+
 android {
     namespace = "com.example.mse"
     compileSdk = 35
@@ -15,19 +26,51 @@ android {
         applicationId = "com.example.mse"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 6
+        versionName = "1.6.0"
 
-        // Ключ Google Maps лежить у local.properties (поза git) і підставляється в маніфест.
-        val localProps = Properties().apply { rootProject.file("local.properties").inputStream().use { load(it) } }
-        manifestPlaceholders["MAPS_API_KEY"] = localProps.getProperty("MAPS_API_KEY", "")
+        manifestPlaceholders["MAPS_API_KEY"] = local.getProperty("MAPS_API_KEY", "")
+        buildConfigField("boolean", "DEMO_MODE", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseKey) create("release") {
+            storeFile = rootProject.file(keystore.getProperty("storeFile"))
+            storePassword = keystore.getProperty("storePassword")
+            keyAlias = keystore.getProperty("keyAlias")
+            keyPassword = keystore.getProperty("keyPassword")
+        }
+    }
+
+    flavorDimensions += "channel"
+    productFlavors {
+        // prod — збірка для Google Play; demo — внутрішнє тестування: окремий applicationId (ставиться поруч із prod),
+        // інша назва й іконка-мітка, суфікс версії.
+        create("prod") {
+            dimension = "channel"
+        }
+        create("demo") {
+            dimension = "channel"
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            buildConfigField("boolean", "DEMO_MODE", "true")
+        }
+    }
+
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+            buildConfigField("boolean", "MINIFIED", "false")
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = minify
+            isShrinkResources = minify
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("boolean", "MINIFIED", minify.toString())
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -36,10 +79,21 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     kotlinOptions {
         jvmTarget = "11"
     }
+    testOptions {
+        unitTests.all { it.maxHeapSize = "1g" }
+    }
+}
+
+// Одна команда для локального запуску й CI: усі unit-тести prod-debug + HTML-звіт покриття JaCoCo.
+tasks.register("pw6Verify") {
+    group = "verification"
+    description = "Unit-тести та звіт покриття (build/reports/coverage/test/prod/debug)."
+    dependsOn("testProdDebugUnitTest", "createProdDebugUnitTestCoverageReport")
 }
 
 dependencies {
@@ -74,6 +128,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Лише ці підкаталоги доступні іншим застосункам через content:// URI (камера пише фото, PDF-звіти діляться). -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+    <files-path name="reports" path="reports/" />
+</paths>

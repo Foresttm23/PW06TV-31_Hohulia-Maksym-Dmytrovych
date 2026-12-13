@@ -13,3 +13,8 @@ local.properties
 docs/
 # Кеш компілятора Kotlin
 .kotlin/
+
+# Release-підпис: ключ і паролі ніколи не потрапляють у git
+keystore.properties
+*.jks
+*.keystore

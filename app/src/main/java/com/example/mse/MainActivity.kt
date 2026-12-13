@@ -30,6 +30,13 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Animation
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -66,8 +73,19 @@ import com.example.mse.ui.screens.task17.SensorPanelScreen
 import com.example.mse.ui.screens.task18.NotificationsScreen
 import com.example.mse.ui.screens.task19.EnergyChartsScreen
 import com.example.mse.ui.screens.task20.TiltScreen
+import com.example.mse.ui.screens.task21.AnimatedDashboardScreen
+import com.example.mse.ui.screens.task22.EnergyFilesScreen
+import com.example.mse.ui.screens.task23.MediaLibraryScreen
+import com.example.mse.ui.screens.task24.PdfReportScreen
+import com.example.mse.ui.screens.task25.RegimeCheckScreen
+import com.example.mse.ui.screens.task26.ResourceMonitorScreen
+import com.example.mse.ui.screens.task27.ReleaseScreen
 import com.example.mse.data.notify.EXTRA_ALERT_ID
 import com.example.mse.ui.theme.MSETheme
+import com.example.mse.data.source.DataStoreThemeStore
+import com.example.mse.model.ThemeMode
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
 
 class MainActivity : ComponentActivity() {
     // singleTop + onNewIntent: тап по сповіщенню, коли застосунок уже відкритий, переключає вкладку без нового екземпляра.
@@ -77,8 +95,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         launchIntent.value = intent
+        val themeStore = DataStoreThemeStore.get(this)
         setContent {
-            MSETheme {
+            // Тема з Task 26 застосовується до всього застосунку; null — ще не прочитано з DataStore.
+            val prefs by themeStore.prefs.collectAsState(initial = null)
+            val dark = when (prefs?.mode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                else -> isSystemInDarkTheme()
+            }
+            MSETheme(darkTheme = dark, dynamicColor = prefs?.dynamicColor ?: true) {
                 val i = launchIntent.value
                 MainAppScreen(
                     initialTab = i?.getIntExtra("tab", 0) ?: 0,
@@ -209,6 +235,41 @@ fun MainAppScreen(initialTab: Int = 0, alertId: Int? = null, intentToken: Any? =
             title = "Task 20: Нахил",
             icon = Icons.Default.ScreenRotation,
             screen = { TiltScreen() }
+        ),
+        NavigationTab(
+            title = "Task 21: Анімації",
+            icon = Icons.Default.Animation,
+            screen = { AnimatedDashboardScreen() }
+        ),
+        NavigationTab(
+            title = "Task 22: CSV і JSON",
+            icon = Icons.Default.TableChart,
+            screen = { EnergyFilesScreen() }
+        ),
+        NavigationTab(
+            title = "Task 23: Фото й документи",
+            icon = Icons.Default.PhotoLibrary,
+            screen = { MediaLibraryScreen() }
+        ),
+        NavigationTab(
+            title = "Task 24: PDF-звіти",
+            icon = Icons.Default.PictureAsPdf,
+            screen = { PdfReportScreen() }
+        ),
+        NavigationTab(
+            title = "Task 25: Тестування",
+            icon = Icons.Default.Science,
+            screen = { RegimeCheckScreen() }
+        ),
+        NavigationTab(
+            title = "Task 26: Ресурси",
+            icon = Icons.Default.Memory,
+            screen = { ResourceMonitorScreen() }
+        ),
+        NavigationTab(
+            title = "Task 27: Реліз",
+            icon = Icons.Default.RocketLaunch,
+            screen = { ReleaseScreen() }
         )
     )
 

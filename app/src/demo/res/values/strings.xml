@@ -1,0 +1,4 @@
+<resources>
+    <!-- demo-flavor ставиться поруч із prod, тому має відрізнятися назвою на робочому столі. -->
+    <string name="app_name">MSE Demo</string>
+</resources>
